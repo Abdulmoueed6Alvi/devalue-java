@@ -18,6 +18,7 @@ final class Unflattener {
     private final Map<String, ? extends Function<Object, Object>> revivers;
     private final Map<Long, Object> hydrated = new HashMap<>();
     private Set<Long> hydrating;
+    private int levelsLeft = Deep.FIRST;
 
     private Unflattener(List<Object> values, Map<String, ? extends Function<Object, Object>> revivers) {
         this.values = new ArrayList<>(values);
@@ -91,6 +92,25 @@ final class Unflattener {
     }
 
     Object hydrate(Object index, boolean standalone) {
+        if (levelsLeft > 0) {
+            levelsLeft--;
+            try {
+                return hydrateHere(index, standalone);
+            } finally {
+                levelsLeft++;
+            }
+        }
+        return Deep.onFreshStack(() -> {
+            levelsLeft = Deep.NEXT;
+            try {
+                return hydrateHere(index, standalone);
+            } finally {
+                levelsLeft = 0;
+            }
+        });
+    }
+
+    private Object hydrateHere(Object index, boolean standalone) {
         if (isNumber(index)) {
             Object s = sentinel((Number) index);
             if (s != null) {

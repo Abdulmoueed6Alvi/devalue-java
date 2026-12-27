@@ -37,6 +37,7 @@ final class Stringifier {
     private final Map<String, Integer> byValue = new HashMap<>();
     private final Map<Object, Integer> byIdentity = new IdentityHashMap<>();
     private final List<Object> keys = new ArrayList<>();
+    private int levelsLeft = Deep.FIRST;
 
     private Stringifier(Object root, Map<String, ? extends Function<Object, Object>> reducers) {
         this.root = root;
@@ -111,6 +112,25 @@ final class Stringifier {
     }
 
     private int flatten(Object thing) {
+        if (levelsLeft > 0) {
+            levelsLeft--;
+            try {
+                return flattenHere(thing);
+            } finally {
+                levelsLeft++;
+            }
+        }
+        return Deep.onFreshStack(() -> {
+            levelsLeft = Deep.NEXT;
+            try {
+                return flattenHere(thing);
+            } finally {
+                levelsLeft = 0;
+            }
+        });
+    }
+
+    private int flattenHere(Object thing) {
         if (thing == Js.UNDEFINED || thing == Js.HOLE) {
             return UNDEFINED;
         }
