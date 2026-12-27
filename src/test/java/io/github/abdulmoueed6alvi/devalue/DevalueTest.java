@@ -269,11 +269,23 @@ class DevalueTest {
 
     @Test
     void deepNesting() {
-        Object value = new ArrayList<>();
-        for (int i = 0; i < 1000; i++) {
+        for (int depth : new int[] {1_000, 50_000}) {
+            Object value = new ArrayList<>();
+            for (int i = 0; i < depth; i++) {
+                value = List.of(value);
+            }
+            String text = Devalue.stringify(value);
+            assertEquals(text, Devalue.stringify(Devalue.parse(text)));
+        }
+    }
+
+    @Test
+    void deepNestingPassesOnErrors() {
+        Object value = Map.of("bad", new Object());
+        for (int i = 0; i < 2_000; i++) {
             value = List.of(value);
         }
-        String text = Devalue.stringify(value);
-        assertEquals(text, Devalue.stringify(Devalue.parse(text)));
+        Object deep = value;
+        assertThrows(DevalueException.class, () -> Devalue.stringify(deep));
     }
 }
