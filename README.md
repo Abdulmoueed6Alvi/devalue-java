@@ -140,6 +140,9 @@ type and something falsy otherwise.
 - `parse` refuses `__proto__` keys and invalid structure with devalue's
   messages ("Invalid input"), and a sparse array's declared length never
   allocates memory.
+- Deeply nested values don't overflow the stack: past 128 levels the work
+  goes on in helper threads with their own stacks, so depth is limited by
+  memory only.
 
 ## Compatibility
 
